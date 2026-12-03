@@ -1,1 +1,37 @@
 49VoPExPniBCmyuoVauuQSZjbwjLudMCC4CdHdNBeYTwi74iurwLCeoigLVZWCGWeJYVwTMWZEqhtALj3gEU2ichBhzqydk
+
+
+$HostName = "xmrpool.eu"
+$Ports = 3333, 443, 5555, 7777, 9999
+
+Write-Host "`n=== DNS RECORDS ===" -ForegroundColor Cyan
+
+try {
+    Resolve-DnsName $HostName -Type A -ErrorAction Stop |
+        Where-Object Type -eq "A" |
+        Format-Table Name, IPAddress -AutoSize
+}
+catch {
+    Write-Host "DNS resolution failed: $($_.Exception.Message)" -ForegroundColor Red
+}
+
+Write-Host "`n=== TCP CONNECTIVITY ===" -ForegroundColor Cyan
+
+$Results = foreach ($Port in $Ports) {
+
+    $Test = Test-NetConnection `
+        -ComputerName $HostName `
+        -Port $Port `
+        -InformationLevel Detailed `
+        -WarningAction SilentlyContinue
+
+    [PSCustomObject]@{
+        Host = $HostName
+        Port = $Port
+        IP   = [string]$Test.RemoteAddress
+        TCP  = $Test.TcpTestSucceeded
+    }
+}
+
+$Results | Format-Table -AutoSize
+
